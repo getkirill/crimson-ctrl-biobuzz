@@ -27,8 +27,7 @@ public class Mecanum{
     double newForwards;
     double newStrafe;
 
-    IMU imu;
-
+    public IMU imu;
     ImuOrientationOnRobot Orientation;
     public void init(HardwareMap hardwareMap){
         FrontLeftMotor = hardwareMap.get(DcMotor.class, "FL");
@@ -39,16 +38,16 @@ public class Mecanum{
         FrontLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         BackLeftMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        FrontLeftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        FrontRightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        BackLeftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        BackRightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        FrontLeftMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        FrontRightMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        BackLeftMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        BackRightMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         imu = hardwareMap.get(IMU.class, "imu");
 
         Orientation = new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.FORWARD,
-                RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD
+                RevHubOrientationOnRobot.LogoFacingDirection.UP,
+                RevHubOrientationOnRobot.UsbFacingDirection.RIGHT
         );
 
         imu.initialize(new IMU.Parameters(Orientation));
@@ -86,12 +85,27 @@ public class Mecanum{
 
         distance = Math.hypot(strafe, forwards);
 
-        theta = AngleUnit.normalizeRadians(getYawRadians());
+        theta = AngleUnit.normalizeRadians(theta - getYawRadians());
 
         newForwards = distance * Math.sin(theta);
         newStrafe = distance * Math.cos(theta);
 
         Drive(newForwards, newStrafe, rotation);
-    }
 
+    /* First, convert direction being asked to drive to polar coordinates
+        double theta = Math.atan2(forward, right);
+        double r = Math.hypot(right, forward);
+
+        // Second, rotate angle by the angle the robot is pointing
+        theta = AngleUnit.normalizeRadians(theta -
+                imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
+
+        // Third, convert back to cartesian
+        double newForward = r * Math.sin(theta);
+        double newRight = r * Math.cos(theta);
+
+        // Finally, call the drive method with robot relative forward and right amounts
+        Drive(newForward, newRight, rotate);*/
+
+    }
 }
