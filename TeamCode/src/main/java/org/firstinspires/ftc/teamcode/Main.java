@@ -5,23 +5,30 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
+import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
 
 @TeleOp
-public class  Main extends OpMode{
+public class Main extends OpMode {
     Mecanum drivetrain = new Mecanum();
+    Shooter shooter = new Shooter();
     double forwards;
     double strafe;
     double rotation;
 
     boolean resetYaw;
 
+    boolean pollenPosition;
+
+    boolean nectorPosition;
+
     @Override
-    public void init(){
+    public void init() {
         drivetrain.init(hardwareMap);
+        shooter.init(hardwareMap);
     }
 
     @Override
-    public void loop(){
+    public void loop() {
         //Driver gamepad
         forwards = gamepad1.left_stick_y;
         strafe = -gamepad1.left_stick_x;
@@ -30,19 +37,38 @@ public class  Main extends OpMode{
         //Driver buttons
         resetYaw = gamepad1.left_bumper;
 
-        if(resetYaw) {
+        //Operator buttons
+        pollenPosition = gamepad2.y;
+        nectorPosition = gamepad2.a;
+
+        if (resetYaw) {
             drivetrain.resetYaw();
         }
 
         boolean shouldRobotRelative = gamepad1.left_trigger_pressed;
-        if(shouldRobotRelative)
+        if (shouldRobotRelative) {
             drivetrain.Drive(forwards, strafe, rotation);
-        else
+        }else {
             drivetrain.FieldRelative(forwards, strafe, rotation);
-        telemetry.addData("Forwards", forwards);
-        telemetry.addData("Strafe", strafe);
-        telemetry.addData("Rotation", rotation);
-        telemetry.addData("IMU yaw ", drivetrain.imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
+        }
+
+        if (pollenPosition) {
+            shooter.pollenPosition();
+        }else if(nectorPosition){
+            shooter.nectorPosition();
+        }
+
+        boolean shouldYeet = gamepad2.x;
+            shooter.shoot(shouldYeet);
+
+        telemetry.addData("Forwards: ", forwards);
+        telemetry.addData("Strafe: ", strafe);
+        telemetry.addData("Rotation: ", rotation);
+        telemetry.addData("Yaw(Degree): ", drivetrain.getYawDegrees());
+
+        telemetry.addData("Right Servo Position: ", shooter.rightServoPosition());
+        telemetry.addData("Target power: ", shooter.targetPower(shouldYeet));
+
         telemetry.update();
     }
 }

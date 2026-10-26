@@ -56,6 +56,10 @@ public class Mecanum{
         return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
     }
 
+    public double getYawDegrees(){
+        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+    }
+
     public void resetYaw(){
         imu.resetYaw();
     }
