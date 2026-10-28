@@ -1,28 +1,48 @@
+from asyncio import trsock
 import os
 os.environ["OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS"] = "0"
 import cv2
 import numpy as np
 
+def maxby(it, f):
+  _none = object()
+  maxima = _none
+  maxima_f = _none
+  for i in it:
+    if maxima is _none:
+      maxima = i
+      maxima_f = f(i)
+      continue
+    i_f = f(i)
+    if i_f > maxima_f:
+      maxima = i
+      maxima_f = i_f
+  return maxima
 
 
 low_bd, high_bd =  (42*180 * 0.95/360, 0, 0), (42*180*1.05/360, 255, 255)
 def pipeline(image):
-  gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
-  hsv = cv2.cvtColor(cv2.medianBlur(image, 5), cv2.COLOR_RGB2HSV)
+  blurry = cv2.medianBlur(image, 15)
+  gray = cv2.cvtColor(blurry, cv2.COLOR_RGB2GRAY)
+  hsv = cv2.cvtColor(blurry, cv2.COLOR_RGB2HSV)
   h, s, v = cv2.split(hsv)
   annotated = cv2.merge([(h*1.41666).astype(np.uint8), s, v])
   tresh = cv2.inRange(hsv, low_bd, high_bd)
+  blurry_tresh = cv2.medianBlur(tresh, 17)
+  canny = cv2.Canny(gray, 35, 40)
   contours, _ = cv2.findContours(tresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-  for contour in contours:
-    if(cv2.contourArea(contour) > 50):
-      cv2.drawContours(annotated, [contour], -1, (255, 255, 255), 2)
-      minar = cv2.boundingRect(contour)
-      cv2.rectangle(annotated, minar, color=(0,0,0), thickness=2)
-  return annotated, []
+  big_contours = [c for c in contours if cv2.contourArea(c) > 50]
+  # for contour in contours:
+  if len(big_contours) > 0:
+    contour = maxby(big_contours, lambda x: cv2.contourArea(x))
+    cv2.drawContours(annotated, [contour], -1, (255, 255, 255), 2)
+    minar = cv2.boundingRect(contour)
+    cv2.rectangle(annotated, minar, color=(0,0,0), thickness=2)
+  return canny, []
 
 cap = cv2.VideoCapture(1)
-cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0)
-cap.set(cv2.CAP_PROP_EXPOSURE, -6) 
+cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, -1)
+cap.set(cv2.CAP_PROP_EXPOSURE, -7) 
 
 annotations_win = "Annotations"
 cv2.namedWindow(annotations_win)
