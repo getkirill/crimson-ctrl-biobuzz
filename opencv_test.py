@@ -19,7 +19,7 @@ def slider(name, from_, to, step = 1):
   tk.Label(wrapper, text=name).grid(row=sliders, column=0)
   tk.Scale(wrapper, from_=from_, to=to, resolution=step, command=set, orient=tk.HORIZONTAL, length=260).grid(row=sliders, column=1)
   sliders += 1
-  return lambda: value
+  return (lambda: value), (lambda x: (value := x))
 
 
 def range_slider(name, from_, to, step=1, initial=None):
@@ -77,8 +77,11 @@ def range_slider(name, from_, to, step=1, initial=None):
 
     min_scale.set(value[0])
     max_scale.set(value[1])
-
-    return lambda: tuple(value)
+    def st(t):
+      nonlocal value
+      value[0] = t[0]
+      value[1] = t[1]
+    return (lambda: tuple(value)), st
 
 
 def maxby(it, f):
@@ -96,13 +99,13 @@ def maxby(it, f):
       maxima_f = i_f
   return maxima
 
-canny_t1 = slider("Canny Tres 1", 1, 100)
-canny_t2 = slider("Canny Tres 2", 1, 100)
-blur = slider('Blur', 1, 129, 2)
-minarea = slider('Min area', 0, 1000, 1)
-hue_range = range_slider("Hue Limit", 0, 180)
-saturation_range = range_slider("Saturation Limit", 0, 255)
-value_range = range_slider("Value Limit", 0, 255)
+canny_t1,_ = slider("Canny Tres 1", 1, 100)
+canny_t2,_ = slider("Canny Tres 2", 1, 100)
+blur,_ = slider('Blur', 1, 129, 2)
+minarea,_ = slider('Min area', 0, 1000, 1)
+hue_range,_ = range_slider("Hue Limit", 0, 180)
+saturation_range,_ = range_slider("Saturation Limit", 0, 255)
+value_range,_ = range_slider("Value Limit", 0, 255)
 def pipeline(image):
   blurry = cv2.medianBlur(image, blur())
   gray = cv2.cvtColor(blurry, cv2.COLOR_RGB2GRAY)
