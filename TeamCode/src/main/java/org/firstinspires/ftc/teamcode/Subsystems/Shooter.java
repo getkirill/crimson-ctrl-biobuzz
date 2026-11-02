@@ -15,11 +15,6 @@ public class Shooter {
     Servo rightShooterServo;
     Servo leftShooterServo;
     DcMotorEx shooterMotor;
-
-    ElapsedTime timer = new ElapsedTime();
-
-    PIDController controller = new PIDController(Constants.Shooter.kP, Constants.Shooter.kI, Constants.Shooter.kD, timer);
-
     public void init(HardwareMap hardwareMap){
         rightShooterServo = hardwareMap.get(Servo.class, "RSS");
 
@@ -36,7 +31,7 @@ public class Shooter {
     }
 
     public double targetPower(boolean shouldYeet) {
-        return controller.calculate(shouldYeet ? 3.0 : 0.0, shooterMotor.getVelocity(AngleUnit.DEGREES) / 360. / 60.);
+        return shouldYeet ? 1.0 : 0.0;
     }
 
     public void nectorPosition(){
