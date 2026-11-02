@@ -3,9 +3,9 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 public class PIDController {
-    double kP = 0.0;
-    double kI = 0.0;
-    double kD = 0.0;
+    double kP;
+    double kI;
+    double kD;
     ElapsedTime timer;
 
     double accumulatedError = 0.0;
@@ -19,15 +19,20 @@ public class PIDController {
         this.timer = timer;
     }
 
-    public double calculate(double setPoint, double actualPoint){
-        double deltaTime = timer.seconds() - lastTimeSeconds;
+    public double calculate(double setPoint, double actualPoint) {
+        double currentTime = timer.seconds();
+        double deltaTime = currentTime - lastTimeSeconds;
+        if (deltaTime <= 0) {
+            return 0;
+        }
         double error = setPoint - actualPoint;
         accumulatedError += error * deltaTime;
+        accumulatedError = Math.max(-100, Math.min(100, accumulatedError));
         double p = error * kP;
         double i = accumulatedError * kI;
         double d = ((error - lastError) / deltaTime) * kD;
         lastError = error;
-        lastTimeSeconds = timer.seconds();
+        lastTimeSeconds = currentTime;
         return p + i + d;
     }
 }

@@ -24,6 +24,8 @@ public class Shooter {
         rightShooterServo = hardwareMap.get(Servo.class, "RSS");
 
         shooterMotor = hardwareMap.get(DcMotorEx.class, "shooter");
+        shooterMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         //shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
@@ -34,7 +36,7 @@ public class Shooter {
     }
 
     public double targetPower(boolean shouldYeet) {
-        return controller.calculate(shouldYeet ? 1.0 : 0.0, shooterMotor.getVelocity(AngleUnit.DEGREES) / 360);
+        return controller.calculate(shouldYeet ? 3.0 : 0.0, shooterMotor.getVelocity(AngleUnit.DEGREES) / 360. / 60.);
     }
 
     public void nectorPosition(){
@@ -50,4 +52,7 @@ public class Shooter {
     }
 
 
+    public double getSpeed(AngleUnit unit) {
+        return shooterMotor.getVelocity(unit);
+    }
 }

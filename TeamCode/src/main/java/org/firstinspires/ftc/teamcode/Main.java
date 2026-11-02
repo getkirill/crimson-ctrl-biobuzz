@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
 import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
 
@@ -70,6 +71,7 @@ public class Main extends OpMode {
         telemetry.addData("Yaw(Degree): ", drivetrain.getYawDegrees());
 
         telemetry.addData("Right Servo Position: ", shooter.rightServoPosition());
+        telemetry.addData("Current speed rpm: ", shooter.getSpeed(AngleUnit.DEGREES) / 360. / 60.);
         telemetry.addData("Target power: ", shooter.targetPower(shouldYeet));
 
         telemetry.update();
