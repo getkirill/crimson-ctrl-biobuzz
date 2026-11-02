@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
 import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
+
+import com.acmerobotics.dashboard.FtcDashboard;
 
 @TeleOp
 public class Main extends OpMode {
@@ -23,6 +25,7 @@ public class Main extends OpMode {
 
     @Override
     public void init() {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         drivetrain.init(hardwareMap);
         shooter.init(hardwareMap);
     }
@@ -48,18 +51,18 @@ public class Main extends OpMode {
         boolean shouldRobotRelative = gamepad1.left_trigger_pressed;
         if (shouldRobotRelative) {
             drivetrain.Drive(forwards, strafe, rotation);
-        }else {
+        } else {
             drivetrain.FieldRelative(forwards, strafe, rotation);
         }
 
         if (pollenPosition) {
             shooter.pollenPosition();
-        }else if(nectorPosition){
+        } else if (nectorPosition) {
             shooter.nectorPosition();
         }
 
         boolean shouldYeet = gamepad2.x;
-            shooter.shoot(shouldYeet);
+        shooter.shoot(shouldYeet);
 
         telemetry.addData("Forwards: ", forwards);
         telemetry.addData("Strafe: ", strafe);
