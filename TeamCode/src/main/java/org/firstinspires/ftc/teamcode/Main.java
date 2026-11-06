@@ -5,8 +5,11 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
 import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
+import org.firstinspires.ftc.teamcode.Subsystems.Vision;
+import org.firstinspires.ftc.teamcode.Subsystems.nav.Navigation;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 
@@ -14,6 +17,8 @@ import com.acmerobotics.dashboard.FtcDashboard;
 public class Main extends OpMode {
     Mecanum drivetrain = new Mecanum();
     Shooter shooter = new Shooter();
+    Vision vision;
+    Navigation navigation;
     double forwards;
     double strafe;
     double rotation;
@@ -29,6 +34,8 @@ public class Main extends OpMode {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         drivetrain.init(hardwareMap);
         shooter.init(hardwareMap);
+        vision = new Vision(hardwareMap.get(WebcamName.class, "camera"));
+        navigation = new Navigation(vision, drivetrain.imu);
     }
 
     @Override
@@ -65,6 +72,8 @@ public class Main extends OpMode {
         boolean shouldYeet = gamepad2.x;
         shooter.shoot(shouldYeet);
 
+        navigation.tick();
+
         telemetry.addData("Forwards: ", forwards);
         telemetry.addData("Strafe: ", strafe);
         telemetry.addData("Rotation: ", rotation);
@@ -73,6 +82,8 @@ public class Main extends OpMode {
         telemetry.addData("Right Servo Position: ", shooter.rightServoPosition());
         telemetry.addData("Current speed rpm: ", shooter.getSpeed(AngleUnit.DEGREES) / 360. / 60.);
         telemetry.addData("Target power: ", shooter.targetPower(shouldYeet));
+
+        navigation.submitTelemetry(telemetry);
 
         telemetry.update();
     }
