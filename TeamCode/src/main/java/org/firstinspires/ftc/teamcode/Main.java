@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
 import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.Subsystems.Vision;
@@ -24,6 +25,7 @@ public class Main extends OpMode {
     Navigation navigation;
     AutoMecanum autoMecanum;
     Pathfinder pathfinder;
+    Intake intake = new Intake();
     double forwards;
     double strafe;
     double rotation;
@@ -34,6 +36,7 @@ public class Main extends OpMode {
 
     boolean nectorPosition;
 
+
     @Override
     public void init() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -43,6 +46,7 @@ public class Main extends OpMode {
         shooter.init(hardwareMap);
         autoMecanum = new AutoMecanum(drivetrain, navigation);
         pathfinder = new Pathfinder(navigation, autoMecanum);
+        intake.init(hardwareMap);
     }
 
     @Override
@@ -58,6 +62,12 @@ public class Main extends OpMode {
         //Operator buttons
         pollenPosition = gamepad2.y;
         nectorPosition = gamepad2.a;
+
+        boolean shouldGrab = gamepad2.left_trigger_pressed;
+        intake.grab(shouldGrab);
+
+        boolean shouldPush = gamepad2.right_trigger_pressed;
+        intake.push(shouldPush);
 
         if (resetYaw) {
             drivetrain.resetYaw();
