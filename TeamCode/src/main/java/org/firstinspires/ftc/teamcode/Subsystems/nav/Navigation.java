@@ -6,7 +6,6 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.Subsystems.Vision;
@@ -18,21 +17,21 @@ import java.util.List;
 import java.util.Optional;
 
 public class Navigation {
-    private final IMU _imu;
+//    private final IMU _imu;
 
     public static class Measurement {
-        private MeasurementSource source;
+        private final MeasurementSource source;
         @Nullable
         private Position position;
-        private Optional<Double> radiansRotation = Optional.empty();
+        private Double radiansRotation = Double.NaN;
 
 
-        public Measurement(MeasurementSource source, Position position, AngleUnit unit, double rotation) {
+        public Measurement(MeasurementSource source, @Nullable Position position, AngleUnit unit, double rotation) {
             this.source = source;
             this.position = position;
-            this.radiansRotation = Optional.of(unit.toRadians(rotation));
+            this.radiansRotation = unit.toRadians(rotation);
         }
-        public Measurement(MeasurementSource source, Position position) {
+        public Measurement(MeasurementSource source, @Nullable Position position) {
             this.source = source;
             this.position = position;
         }
@@ -40,7 +39,7 @@ public class Navigation {
 
         public Measurement(MeasurementSource source, AngleUnit unit, double rotation) {
             this.source = source;
-            this.radiansRotation = Optional.of(unit.toRadians(rotation));
+            this.radiansRotation = unit.toRadians(rotation);
         }
 
         @Nullable
@@ -49,7 +48,7 @@ public class Navigation {
         }
 
         public Optional<Double> getRotation(AngleUnit unit) {
-            return radiansRotation.map(unit::fromRadians);
+            return Double.isNaN(radiansRotation) ? Optional.empty() : Optional.of(radiansRotation);
         }
     }
 
@@ -61,7 +60,7 @@ public class Navigation {
 
     public Navigation(Vision vision, IMU imu) {
         _vision = vision;
-        _imu = imu;
+//        _imu = imu;
     }
 
     public enum MeasurementSource {
@@ -93,7 +92,10 @@ public class Navigation {
         average.x /= measurements;
         average.y /= measurements;
         average.z /= measurements;
-        average.acquisitionTime = _measurements.stream().max(Comparator.comparingLong(it -> it.position.acquisitionTime)).map(it -> it.position.acquisitionTime).orElse(0L);
+        average.acquisitionTime = _measurements.stream().filter(it -> it.position != null).max(Comparator.comparingLong(it -> it.position.acquisitionTime)).map(it -> {
+            assert it.position != null;
+            return it.position.acquisitionTime;
+        }).orElse(0L);
         _cachedPosition = average;
         return _cachedPosition;
     }
@@ -103,8 +105,9 @@ public class Navigation {
         double radianAverage = 0;
         int measurements = 0;
         for (Measurement measurement : _measurements) {
-            if(!measurement.radiansRotation.isPresent()) continue;
-            radianAverage += measurement.getRotation(AngleUnit.RADIANS).get();
+            Optional<Double> rotation = measurement.getRotation(AngleUnit.RADIANS);
+            if(!rotation.isPresent()) continue;
+            radianAverage += rotation.get();
             measurements++;
             if (measurement.source == MeasurementSource.CAMERA) break;
         }
