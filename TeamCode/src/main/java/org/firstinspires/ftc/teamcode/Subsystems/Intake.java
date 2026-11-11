@@ -27,6 +27,7 @@ public class Intake {
         IntakeMotor.setPower(-1);
 
     }
+    // stick control for the intake
     public void both(float bothStick){
 
         IntakeMotor.setPower(bothStick);
