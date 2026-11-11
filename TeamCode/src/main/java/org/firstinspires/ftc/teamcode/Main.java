@@ -70,6 +70,7 @@ public class Main extends OpMode {
         }
 
         boolean shouldYeet = gamepad2.x;
+
         shooter.shoot(shouldYeet);
 
         navigation.tick();
