@@ -30,7 +30,7 @@ public class Pathfinder {
     }
     private final Navigation _nav;
     private final AutoMecanum _autoMecanum;
-    private List<Target> _routeQueue = new ArrayList<>();
+    private final List<Target> _routeQueue = new ArrayList<>();
 
     public Pathfinder(Navigation _nav, AutoMecanum _autoMecanum) {
         this._nav = _nav;

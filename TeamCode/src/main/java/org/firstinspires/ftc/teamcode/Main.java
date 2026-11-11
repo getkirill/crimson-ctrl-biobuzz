@@ -9,7 +9,9 @@ import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
 import org.firstinspires.ftc.teamcode.Subsystems.Shooter;
 import org.firstinspires.ftc.teamcode.Subsystems.Vision;
+import org.firstinspires.ftc.teamcode.Subsystems.nav.AutoMecanum;
 import org.firstinspires.ftc.teamcode.Subsystems.nav.Navigation;
+import org.firstinspires.ftc.teamcode.Subsystems.nav.Pathfinder;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 
@@ -19,6 +21,8 @@ public class Main extends OpMode {
     Shooter shooter = new Shooter();
     Vision vision;
     Navigation navigation;
+    AutoMecanum autoMecanum;
+    Pathfinder pathfinder;
     double forwards;
     double strafe;
     double rotation;
@@ -36,6 +40,8 @@ public class Main extends OpMode {
         shooter.init(hardwareMap);
         vision = new Vision(hardwareMap.get(WebcamName.class, "camera"));
         navigation = new Navigation(vision, drivetrain.imu);
+        autoMecanum = new AutoMecanum(drivetrain, navigation);
+        pathfinder = new Pathfinder(navigation, autoMecanum);
     }
 
     @Override

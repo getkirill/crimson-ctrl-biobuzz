@@ -117,8 +117,6 @@ public class Navigation {
     }
     ElapsedTime _timer = new ElapsedTime();
     public void tick() {
-//        if(_timer.seconds() < 1) return;
-//        submitMeasurement(new Measurement(MeasurementSource.IMU, AngleUnit.RADIANS, _imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS)));
         if(_timer.seconds() < 5) return;
         _timer.reset();
         List<AprilTagDetection> aprilTags = _vision.sampleAprilTags();
