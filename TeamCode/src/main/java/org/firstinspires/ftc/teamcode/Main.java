@@ -71,6 +71,7 @@ public class Main extends OpMode {
         }
         else if (shouldPush) {
             intake.push(shouldPush);
+
         }
         else{
             intake.both(bothStick);
