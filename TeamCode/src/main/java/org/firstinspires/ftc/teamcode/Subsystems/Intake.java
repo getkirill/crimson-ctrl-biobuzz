@@ -27,6 +27,11 @@ public class Intake {
         IntakeMotor.setPower(-1);
 
     }
+    public void both(float bothsStick){
+
+        IntakeMotor.setPower(bothstick);
+    }
+    }
 
 
 
@@ -37,4 +42,4 @@ public class Intake {
 
 
 
-}
+

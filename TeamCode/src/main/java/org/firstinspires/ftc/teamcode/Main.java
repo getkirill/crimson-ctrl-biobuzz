@@ -64,10 +64,17 @@ public class Main extends OpMode {
         nectorPosition = gamepad2.a;
 
         boolean shouldGrab = gamepad2.left_trigger_pressed;
-        intake.grab(shouldGrab);
-
+        float bothStick = gamepad2.left_stick_y;
         boolean shouldPush = gamepad2.right_trigger_pressed;
-        intake.push(shouldPush);
+        if (shouldGrab){
+        intake.grab(shouldGrab);
+        }
+        else if (shouldPush) {
+            intake.push(shouldPush);
+        }
+        else{
+            intake.both(bothStick);
+        }
 
         if (resetYaw) {
             drivetrain.resetYaw();
