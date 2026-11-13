@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Subsystems.nav;
 
 import androidx.annotation.Nullable;
 
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -57,10 +58,40 @@ public class Navigation {
     private Position _cachedPosition = null;
     private double _cachedRadianRotation = Double.NaN;
     private final Vision _vision;
+    private final IMU _imu;
+    private double _imuRadianOffset;
+
+    /**
+     * Returns IMU heading with offset computed from camera measurements.
+     * @param unit Unit
+     * @return heading in unit
+     */
+    public double getImuHeading(AngleUnit unit) {
+        return _imu.getRobotYawPitchRollAngles().getYaw(unit) + unit.fromRadians(_imuRadianOffset);
+    }
+
+    /**
+     * Calibrate IMU offset.
+     * @param unit Unit
+     * @param rot heading in unit
+     */
+    public void setImuHeading(AngleUnit unit, double rot) {
+        _imuRadianOffset = unit.toRadians(rot) - _imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+    }
+
+    public void resetImu() {
+        _imu.resetYaw();
+        _imuRadianOffset = 0;
+    }
 
     public Navigation(Vision vision, IMU imu) {
         _vision = vision;
-//        _imu = imu;
+        _imu = imu;
+
+        imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.UP,
+                RevHubOrientationOnRobot.UsbFacingDirection.RIGHT
+        )));
     }
 
     public enum MeasurementSource {
@@ -109,7 +140,10 @@ public class Navigation {
             if(!rotation.isPresent()) continue;
             radianAverage += rotation.get();
             measurements++;
-            if (measurement.source == MeasurementSource.CAMERA) break;
+            if (measurement.source == MeasurementSource.CAMERA) {
+                setImuHeading(AngleUnit.RADIANS, rotation.get());
+                break;
+            }
         }
         radianAverage /= measurements;
         _cachedRadianRotation = radianAverage;
@@ -119,6 +153,7 @@ public class Navigation {
     public void tick() {
         if(_timer.seconds() < 1) return;
         _timer.reset();
+        submitMeasurement(new Measurement(MeasurementSource.IMU, AngleUnit.RADIANS, getImuHeading(AngleUnit.RADIANS)));
         List<AprilTagDetection> aprilTags = _vision.sampleAprilTags();
         for(AprilTagDetection detection : aprilTags) {
             submitMeasurement(new Measurement(

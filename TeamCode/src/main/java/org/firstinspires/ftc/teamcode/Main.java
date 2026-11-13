@@ -14,10 +14,11 @@ import org.firstinspires.ftc.teamcode.Subsystems.nav.Navigation;
 import org.firstinspires.ftc.teamcode.Subsystems.nav.Pathfinder;
 
 import com.acmerobotics.dashboard.FtcDashboard;
+import com.qualcomm.robotcore.hardware.IMU;
 
 @TeleOp
 public class Main extends OpMode {
-    Mecanum drivetrain = new Mecanum();
+    Mecanum drivetrain;
     Shooter shooter = new Shooter();
     Vision vision;
     Navigation navigation;
@@ -36,10 +37,10 @@ public class Main extends OpMode {
     @Override
     public void init() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-        drivetrain.init(hardwareMap);
-        shooter.init(hardwareMap);
         vision = new Vision(hardwareMap.get(WebcamName.class, "camera"));
-        navigation = new Navigation(vision, drivetrain.imu);
+        navigation = new Navigation(vision, hardwareMap.get(IMU.class, "imu"));
+        drivetrain = new Mecanum(hardwareMap, navigation);
+        shooter.init(hardwareMap);
         autoMecanum = new AutoMecanum(drivetrain, navigation);
         pathfinder = new Pathfinder(navigation, autoMecanum);
     }

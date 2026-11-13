@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.ImuOrientationOnRobot;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Constants;
+import org.firstinspires.ftc.teamcode.Subsystems.nav.Navigation;
 
 public class Mecanum{
 
@@ -27,9 +28,9 @@ public class Mecanum{
     double newForwards;
     double newStrafe;
 
-    public IMU imu;
+    private final Navigation _navigation;
     ImuOrientationOnRobot Orientation;
-    public void init(HardwareMap hardwareMap){
+    public Mecanum(HardwareMap hardwareMap, Navigation navigation){
         FrontLeftMotor = hardwareMap.get(DcMotor.class, "FL");
         FrontRightMotor = hardwareMap.get(DcMotor.class, "FR");
         BackLeftMotor = hardwareMap.get(DcMotor.class, "BL");
@@ -43,25 +44,18 @@ public class Mecanum{
         BackLeftMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         BackRightMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        imu = hardwareMap.get(IMU.class, "imu");
-
-        Orientation = new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.UP,
-                RevHubOrientationOnRobot.UsbFacingDirection.RIGHT
-        );
-
-        imu.initialize(new IMU.Parameters(Orientation));
+        _navigation = navigation;
     }
     public double getYawRadians(){
-        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+        return _navigation.getRotation(AngleUnit.RADIANS);
     }
 
     public double getYawDegrees(){
-        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES);
+        return _navigation.getRotation(AngleUnit.DEGREES);
     }
 
     public void resetYaw(){
-        imu.resetYaw();
+        _navigation.resetImu();
     }
 
     public void Drive(double forwards, double strafe, double rotation){

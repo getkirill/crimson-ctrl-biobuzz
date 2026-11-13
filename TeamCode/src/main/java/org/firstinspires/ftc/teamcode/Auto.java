@@ -4,6 +4,7 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.hardware.IMU;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
@@ -15,7 +16,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.nav.Pathfinder;
 
 @Autonomous
 public class Auto extends OpMode {
-    Mecanum drivetrain = new Mecanum();
+    Mecanum drivetrain;
     Shooter shooter = new Shooter();
     Vision vision;
     Navigation navigation;
@@ -25,10 +26,10 @@ public class Auto extends OpMode {
     @Override
     public void init() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-        drivetrain.init(hardwareMap);
-        shooter.init(hardwareMap);
         vision = new Vision(hardwareMap.get(WebcamName.class, "camera"));
-        navigation = new Navigation(vision, drivetrain.imu);
+        navigation = new Navigation(vision, hardwareMap.get(IMU.class, "imu"));
+        drivetrain = new Mecanum(hardwareMap, navigation);
+        shooter.init(hardwareMap);
         autoMecanum = new AutoMecanum(drivetrain, navigation);
         pathfinder = new Pathfinder(navigation, autoMecanum);
     }
