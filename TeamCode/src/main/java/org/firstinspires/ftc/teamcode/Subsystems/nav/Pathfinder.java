@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.Subsystems.nav;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 
@@ -11,6 +12,8 @@ import java.util.Optional;
  * Queues paths.
  */
 public class Pathfinder {
+
+
     public static class Target {
         private final Position _position;
         private final double _headingRadians;
@@ -52,8 +55,23 @@ public class Pathfinder {
     }
 
     public void tick() {
-        Optional<Target> tgt = getTarget();
-        if(!tgt.isPresent()) return;
-        _autoMecanum.driveTowards(tgt.get().getPosition(), AngleUnit.RADIANS, tgt.get().getHeading(AngleUnit.RADIANS));
+        Optional<Target> targetOpt = getTarget();
+        if(!targetOpt.isPresent()) return;
+        Target target = targetOpt.get();
+        _autoMecanum.driveTowards(target.getPosition(), AngleUnit.RADIANS, target.getHeading(AngleUnit.RADIANS));
+    }
+
+    public void submitTelemetry(Telemetry telemetry) {
+        Optional<Target> targetOpt = getTarget();
+        if(!targetOpt.isPresent()) {
+            telemetry.addLine("[pathfinder] no enqueued targets");
+            return;
+        }
+        Target target = targetOpt.get();
+        AutoMecanum.StrafeError strafeError = _autoMecanum.strafeErrorTowards(target.getPosition());
+        telemetry.addData("[pathfinder] enqueued #", _routeQueue.size());
+        telemetry.addData("[pathfinder] pos err forward", strafeError.forward);
+        telemetry.addData("[pathfinder] pos err strafe", strafeError.strafe);
+        telemetry.addData("[pathfinder] heading err", _autoMecanum.headingErrorTowards(AngleUnit.DEGREES, target.getHeading(AngleUnit.DEGREES)).getRotation(AngleUnit.DEGREES));
     }
 }

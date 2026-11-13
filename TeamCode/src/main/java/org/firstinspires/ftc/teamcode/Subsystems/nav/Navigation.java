@@ -117,7 +117,7 @@ public class Navigation {
     }
     ElapsedTime _timer = new ElapsedTime();
     public void tick() {
-        if(_timer.seconds() < 5) return;
+        if(_timer.seconds() < 1) return;
         _timer.reset();
         List<AprilTagDetection> aprilTags = _vision.sampleAprilTags();
         for(AprilTagDetection detection : aprilTags) {
@@ -125,7 +125,7 @@ public class Navigation {
                     MeasurementSource.CAMERA,
                     detection.robotPose.getPosition(),
                     AngleUnit.RADIANS,
-                    detection.robotPose.getOrientation().getYaw(AngleUnit.RADIANS) + Math.PI
+                    detection.robotPose.getOrientation().getRoll(AngleUnit.RADIANS)
             ));
         }
     }

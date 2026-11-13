@@ -80,6 +80,7 @@ public class Main extends OpMode {
         shooter.shoot(shouldYeet);
 
         navigation.tick();
+        pathfinder.tick();
 
         telemetry.addData("Forwards: ", forwards);
         telemetry.addData("Strafe: ", strafe);
@@ -91,6 +92,7 @@ public class Main extends OpMode {
         telemetry.addData("Target power: ", shooter.targetPower(shouldYeet));
 
         navigation.submitTelemetry(telemetry);
+        pathfinder.submitTelemetry(telemetry);
 
         telemetry.update();
     }

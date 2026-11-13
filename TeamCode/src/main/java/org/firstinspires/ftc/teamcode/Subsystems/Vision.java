@@ -23,7 +23,7 @@ public class Vision {
                 .setCamera(_webcamName)
                 .addProcessor(_aprilTagProcessor)
                 .enableLiveView(true)
-                .setAutoStopLiveView(true)
+                .setAutoStopLiveView(false)
                 .build();
     }
 
