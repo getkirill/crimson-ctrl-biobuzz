@@ -135,7 +135,9 @@ public class Navigation {
         if (!Double.isNaN(_cachedRadianRotation)) return unit.fromRadians(_cachedRadianRotation);
         double radianAverage = 0;
         int measurements = 0;
-        for (Measurement measurement : _measurements) {
+        final int CONSIDER_ONLY_N_MEASUREMENTS_FOR_ROTATION = 2;
+        for (int i = 0; i < Math.min(CONSIDER_ONLY_N_MEASUREMENTS_FOR_ROTATION, _measurements.size()); i++) {
+            Measurement measurement = _measurements.get(i);
             Optional<Double> rotation = measurement.getRotation(AngleUnit.RADIANS);
             if(!rotation.isPresent()) continue;
             radianAverage += rotation.get();
