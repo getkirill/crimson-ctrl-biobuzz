@@ -30,6 +30,12 @@ public class Mecanum{
 
     private final Navigation _navigation;
     ImuOrientationOnRobot Orientation;
+
+    private int _lastFL;
+    private int _lastFR;
+    private int _lastBL;
+    private int _lastBR;
+
     public Mecanum(HardwareMap hardwareMap, Navigation navigation){
         FrontLeftMotor = hardwareMap.get(DcMotor.class, "FL");
         FrontRightMotor = hardwareMap.get(DcMotor.class, "FR");
@@ -45,6 +51,34 @@ public class Mecanum{
         BackRightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         _navigation = navigation;
+
+        _lastFL = FrontLeftMotor.getCurrentPosition();
+        _lastFR = FrontRightMotor.getCurrentPosition();
+        _lastBL = BackLeftMotor.getCurrentPosition();
+        _lastBR = BackRightMotor.getCurrentPosition();
+    }
+
+    public void tick() {
+        int fl = FrontLeftMotor.getCurrentPosition();
+        int fr = FrontRightMotor.getCurrentPosition();
+        int bl = BackLeftMotor.getCurrentPosition();
+        int br = BackRightMotor.getCurrentPosition();
+
+        double dFL = fl - _lastFL;
+        double dFR = fr - _lastFR;
+        double dBL = bl - _lastBL;
+        double dBR = br - _lastBR;
+
+        _lastFL = fl;
+        _lastFR = fr;
+        _lastBL = bl;
+        _lastBR = br;
+
+        double ticksPerInch = Constants.Drivetrain.TicksPerInch;
+        double forwardIn = (dFL + dFR + dBL + dBR) / 4.0 / ticksPerInch;
+        double strafeIn = (dFL + dBR - dFR - dBL) / 4.0 / ticksPerInch;
+
+        _navigation.submitOdometry(forwardIn, strafeIn);
     }
     public double getYawRadians(){
         return _navigation.getRotation(AngleUnit.RADIANS);

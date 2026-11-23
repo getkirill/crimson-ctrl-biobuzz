@@ -37,6 +37,7 @@ public class Auto extends OpMode {
     @Override
     public void loop() {
 
+        drivetrain.tick();
         navigation.tick();
         pathfinder.tick();
 

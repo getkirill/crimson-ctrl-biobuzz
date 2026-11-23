@@ -99,6 +99,7 @@ public class Main extends OpMode {
 
         shooter.shoot(shouldYeet);
 
+        drivetrain.tick();
         navigation.tick();
         pathfinder.tick();
 

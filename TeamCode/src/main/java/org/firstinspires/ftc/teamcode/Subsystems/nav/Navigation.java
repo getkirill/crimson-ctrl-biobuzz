@@ -1,87 +1,71 @@
 package org.firstinspires.ftc.teamcode.Subsystems.nav;
 
-import androidx.annotation.Nullable;
-
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.Subsystems.Vision;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 
 public class Navigation {
-//    private final IMU _imu;
 
-    public static class Measurement {
-        private final MeasurementSource source;
-        @Nullable
-        private Position position;
-        private Double radiansRotation = Double.NaN;
+    private static final double CAMERA_PERIOD_SECONDS = 1.0;
+    private static final double MAX_CAM_HEADING_ERR = Math.toRadians(35);
+    private static final double SNAP_ERR = Math.toRadians(15);
+    private static final double TRACK_GAIN = 0.2;
+    private static final int HISTORY_LIMIT = 120;
 
+    private static final class PoseSample {
+        final long nanos;
+        double x;
+        double y;
 
-        public Measurement(MeasurementSource source, @Nullable Position position, AngleUnit unit, double rotation) {
-            this.source = source;
-            this.position = position;
-            this.radiansRotation = unit.toRadians(rotation);
-        }
-        public Measurement(MeasurementSource source, @Nullable Position position) {
-            this.source = source;
-            this.position = position;
-        }
-
-
-        public Measurement(MeasurementSource source, AngleUnit unit, double rotation) {
-            this.source = source;
-            this.radiansRotation = unit.toRadians(rotation);
-        }
-
-        @Nullable
-        public Position getPosition() {
-            return position;
-        }
-
-        public Optional<Double> getRotation(AngleUnit unit) {
-            return Double.isNaN(radiansRotation) ? Optional.empty() : Optional.of(radiansRotation);
+        PoseSample(long nanos, double x, double y) {
+            this.nanos = nanos;
+            this.x = x;
+            this.y = y;
         }
     }
 
-    final int MAX_MEASUREMENTS = 10;
-    private final List<Measurement> _measurements = new ArrayList<>(MAX_MEASUREMENTS);
-    private Position _cachedPosition = null;
-    private double _cachedRadianRotation = Double.NaN;
+    private final List<PoseSample> _history = new ArrayList<>(HISTORY_LIMIT);
     private final Vision _vision;
     private final IMU _imu;
-    private double _imuRadianOffset;
+    private final ElapsedTime _cameraTimer = new ElapsedTime();
 
-    /**
-     * Returns IMU heading with offset computed from camera measurements.
-     * @param unit Unit
-     * @return heading in unit
-     */
+    private double _x;
+    private double _y;
+    private boolean _haveFix;
+    private long _fixNanos = -1;
+    private boolean _tracking;
+    private double _imuRadianOffset;
+    private double _lastCamHeadingError;
+    private int _lastDetectionCount;
+
     public double getImuHeading(AngleUnit unit) {
-        return _imu.getRobotYawPitchRollAngles().getYaw(unit) + unit.fromRadians(_imuRadianOffset);
+        return unit.fromRadians(_imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
     }
 
-    /**
-     * Calibrate IMU offset.
-     * @param unit Unit
-     * @param rot heading in unit
-     */
+    public double getRotation(AngleUnit unit) {
+        return unit.fromRadians(AngleUnit.normalizeRadians(
+                _imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS) + _imuRadianOffset));
+    }
+
     public void setImuHeading(AngleUnit unit, double rot) {
-        _imuRadianOffset = unit.toRadians(rot) - _imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+        _imuRadianOffset = AngleUnit.normalizeRadians(
+                unit.toRadians(rot) - _imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
     }
 
     public void resetImu() {
         _imu.resetYaw();
         _imuRadianOffset = 0;
+        _tracking = false;
     }
 
     public Navigation(Vision vision, IMU imu) {
@@ -94,83 +78,126 @@ public class Navigation {
         )));
     }
 
-    public enum MeasurementSource {
-        CAMERA, IMU
+    public void submitFieldFix(double xIn, double yIn, double headingRadians) {
+        applyHeadingFix(headingRadians, true);
+        applyPositionFix(xIn, yIn, -1);
+        _tracking = true;
+        _haveFix = true;
     }
 
-    public void submitMeasurement(Measurement measurement) {
-        if (_measurements.size() == MAX_MEASUREMENTS) {
-            _measurements.remove(MAX_MEASUREMENTS - 1);
+    public void submitOdometry(double forwardIn, double strafeIn) {
+        double heading = getRotation(AngleUnit.RADIANS);
+        _x += strafeIn * Math.cos(heading) - forwardIn * Math.sin(heading);
+        _y += forwardIn * Math.cos(heading) + strafeIn * Math.sin(heading);
+
+        _history.add(new PoseSample(System.nanoTime(), _x, _y));
+        if (_history.size() > HISTORY_LIMIT) _history.remove(0);
+    }
+
+    public void tick() {
+        if (_cameraTimer.seconds() < CAMERA_PERIOD_SECONDS) return;
+        _cameraTimer.reset();
+
+        List<AprilTagDetection> detections = _vision.sampleAprilTags();
+        _lastDetectionCount = detections.size();
+
+        boolean acquiring = !_haveFix || !_tracking;
+
+        double sinAcc = 0, cosAcc = 0, sumX = 0, sumY = 0;
+        int usable = 0;
+        long fixNanos = -1;
+
+        for (AprilTagDetection detection : detections) {
+            if (detection.robotPose == null) continue;
+
+            // heading is in roll for some reason
+            double camHeading = detection.robotPose.getOrientation().getRoll(AngleUnit.RADIANS);
+
+            double err = AngleUnit.normalizeRadians(camHeading - getRotation(AngleUnit.RADIANS));
+            if (!acquiring && Math.abs(err) > MAX_CAM_HEADING_ERR) continue;
+
+            sinAcc += Math.sin(camHeading);
+            cosAcc += Math.cos(camHeading);
+
+            Position position = detection.robotPose.getPosition().toUnit(DistanceUnit.INCH);
+            sumX += position.x;
+            sumY += position.y;
+
+            if (detection.frameAcquisitionNanoTime > 0) {
+                fixNanos = Math.max(fixNanos, detection.frameAcquisitionNanoTime);
+            }
+            usable++;
         }
-        _cachedPosition = null;
-        _cachedRadianRotation = Double.NaN;
-        _measurements.add(0, measurement);
+
+        if (usable == 0) {
+            _tracking = false;
+            return;
+        }
+
+        applyHeadingFix(Math.atan2(sinAcc, cosAcc), acquiring);
+        applyPositionFix(sumX / usable, sumY / usable, fixNanos);
+        _tracking = true;
+        _haveFix = true;
+    }
+
+    private void applyHeadingFix(double camHeading, boolean acquiring) {
+        double err = AngleUnit.normalizeRadians(camHeading - getRotation(AngleUnit.RADIANS));
+        _lastCamHeadingError = err;
+
+        double gain = (acquiring || Math.abs(err) > SNAP_ERR) ? 1.0 : TRACK_GAIN;
+        _imuRadianOffset = AngleUnit.normalizeRadians(_imuRadianOffset + gain * err);
+    }
+
+    private void applyPositionFix(double xIn, double yIn, long fixNanos) {
+        int anchor = -1;
+        if (fixNanos > 0) {
+            for (int i = _history.size() - 1; i >= 0; i--) {
+                if (_history.get(i).nanos <= fixNanos) {
+                    anchor = i;
+                    break;
+                }
+            }
+        }
+
+        if (anchor >= 0) {
+            double dx = xIn - _history.get(anchor).x;
+            double dy = yIn - _history.get(anchor).y;
+            for (int i = anchor; i < _history.size(); i++) {
+                _history.get(i).x += dx;
+                _history.get(i).y += dy;
+            }
+            PoseSample newest = _history.get(_history.size() - 1);
+            _x = newest.x;
+            _y = newest.y;
+        } else {
+            _x = xIn;
+            _y = yIn;
+        }
+
+        _fixNanos = fixNanos > 0 ? fixNanos : System.nanoTime();
     }
 
     public Position getPosition() {
-        if (_cachedPosition != null) return _cachedPosition;
-        Position average = new Position();
-        int measurements = 0;
-        for (Measurement measurement : _measurements) {
-            if(measurement.position == null) continue;
-            Position convertedPosition = measurement.position.toUnit(average.unit);
-            average.x += convertedPosition.x;
-            average.y += convertedPosition.y;
-            average.z += convertedPosition.z;
-            measurements++;
-            if (measurement.source == MeasurementSource.CAMERA) break;
-        }
-        average.x /= measurements;
-        average.y /= measurements;
-        average.z /= measurements;
-        average.acquisitionTime = _measurements.stream().filter(it -> it.position != null).max(Comparator.comparingLong(it -> it.position.acquisitionTime)).map(it -> {
-            assert it.position != null;
-            return it.position.acquisitionTime;
-        }).orElse(0L);
-        _cachedPosition = average;
-        return _cachedPosition;
+        return new Position(DistanceUnit.INCH, _x, _y, 0, 0);
     }
 
-    public double getRotation(AngleUnit unit) {
-        if (!Double.isNaN(_cachedRadianRotation)) return unit.fromRadians(_cachedRadianRotation);
-        double radianAverage = 0;
-        int measurements = 0;
-        final int CONSIDER_ONLY_N_MEASUREMENTS_FOR_ROTATION = 2;
-        for (int i = 0; i < Math.min(CONSIDER_ONLY_N_MEASUREMENTS_FOR_ROTATION, _measurements.size()); i++) {
-            Measurement measurement = _measurements.get(i);
-            Optional<Double> rotation = measurement.getRotation(AngleUnit.RADIANS);
-            if(!rotation.isPresent()) continue;
-            radianAverage += rotation.get();
-            measurements++;
-            if (measurement.source == MeasurementSource.CAMERA) {
-                setImuHeading(AngleUnit.RADIANS, rotation.get());
-                break;
-            }
-        }
-        radianAverage /= measurements;
-        _cachedRadianRotation = radianAverage;
-        return unit.fromRadians(_cachedRadianRotation);
+    public boolean hasFix() {
+        return _haveFix;
     }
-    ElapsedTime _timer = new ElapsedTime();
-    public void tick() {
-        if(_timer.seconds() < 1) return;
-        _timer.reset();
-        submitMeasurement(new Measurement(MeasurementSource.IMU, AngleUnit.RADIANS, getImuHeading(AngleUnit.RADIANS)));
-        List<AprilTagDetection> aprilTags = _vision.sampleAprilTags();
-        for(AprilTagDetection detection : aprilTags) {
-            submitMeasurement(new Measurement(
-                    MeasurementSource.CAMERA,
-                    detection.robotPose.getPosition(),
-                    AngleUnit.RADIANS,
-                    detection.robotPose.getOrientation().getRoll(AngleUnit.RADIANS)
-            ));
-        }
+
+    public double fixAgeSeconds() {
+        return _haveFix ? (System.nanoTime() - _fixNanos) / 1e9 : Double.POSITIVE_INFINITY;
     }
 
     public void submitTelemetry(Telemetry telemetry) {
-        telemetry.addData("[nav] position x", getPosition().x);
-        telemetry.addData("[nav] position y", getPosition().y);
-        telemetry.addData("[nav] position z", getPosition().z);
-        telemetry.addData("[nav] heading o", getRotation(AngleUnit.DEGREES));
+        Position position = getPosition();
+        telemetry.addData("[nav] position x", position.x);
+        telemetry.addData("[nav] position y", position.y);
+        telemetry.addData("[nav] heading", getRotation(AngleUnit.DEGREES));
+        telemetry.addData("[nav] imu heading", getImuHeading(AngleUnit.DEGREES));
+        telemetry.addData("[nav] has fix", hasFix());
+        telemetry.addData("[nav] fix age s", fixAgeSeconds());
+        telemetry.addData("[nav] tags seen", _lastDetectionCount);
+        telemetry.addData("[nav] cam err deg", Math.toDegrees(_lastCamHeadingError));
     }
 }
