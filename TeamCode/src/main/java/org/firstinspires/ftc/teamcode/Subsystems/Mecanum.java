@@ -5,7 +5,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.robotcore.hardware.ImuOrientationOnRobot;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Constants;
@@ -28,15 +27,19 @@ public class Mecanum{
     double newForwards;
     double newStrafe;
 
+    private final IMU _imu;
     private final Navigation _navigation;
-    ImuOrientationOnRobot Orientation;
 
     private int _lastFL;
     private int _lastFR;
     private int _lastBL;
     private int _lastBR;
 
-    public Mecanum(HardwareMap hardwareMap, Navigation navigation){
+    public Mecanum(HardwareMap hardwareMap, IMU imu){
+        this(hardwareMap, imu, null);
+    }
+
+    public Mecanum(HardwareMap hardwareMap, IMU imu, Navigation navigation){
         FrontLeftMotor = hardwareMap.get(DcMotor.class, "FL");
         FrontRightMotor = hardwareMap.get(DcMotor.class, "FR");
         BackLeftMotor = hardwareMap.get(DcMotor.class, "BL");
@@ -50,7 +53,13 @@ public class Mecanum{
         BackLeftMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         BackRightMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
+        _imu = imu;
         _navigation = navigation;
+
+        _imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
+        )));
 
         _lastFL = FrontLeftMotor.getCurrentPosition();
         _lastFR = FrontRightMotor.getCurrentPosition();
@@ -74,22 +83,26 @@ public class Mecanum{
         _lastBL = bl;
         _lastBR = br;
 
+        if (_navigation == null) return;
+
         double ticksPerInch = Constants.Drivetrain.TicksPerInch;
         double forwardIn = (dFL + dFR + dBL + dBR) / 4.0 / ticksPerInch;
         double strafeIn = (dFL + dBR - dFR - dBL) / 4.0 / ticksPerInch;
 
         _navigation.submitOdometry(forwardIn, strafeIn);
     }
+
     public double getYawRadians(){
-        return _navigation.getRotation(AngleUnit.RADIANS);
+        return AngleUnit.normalizeRadians(
+                _imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
     }
 
     public double getYawDegrees(){
-        return _navigation.getRotation(AngleUnit.DEGREES);
+        return AngleUnit.DEGREES.fromRadians(getYawRadians());
     }
 
     public void resetYaw(){
-        _navigation.resetImu();
+        _imu.resetYaw();
     }
 
     public void Drive(double forwards, double strafe, double rotation){
@@ -123,21 +136,5 @@ public class Mecanum{
         newStrafe = distance * Math.cos(theta);
 
         Drive(newForwards, newStrafe, rotation);
-
-    /* First, convert direction being asked to drive to polar coordinates
-        double theta = Math.atan2(forward, right);
-        double r = Math.hypot(right, forward);
-
-        // Second, rotate angle by the angle the robot is pointing
-        theta = AngleUnit.normalizeRadians(theta -
-                imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
-
-        // Third, convert back to cartesian
-        double newForward = r * Math.sin(theta);
-        double newRight = r * Math.cos(theta);
-
-        // Finally, call the drive method with robot relative forward and right amounts
-        Drive(newForward, newRight, rotate);*/
-
     }
 }

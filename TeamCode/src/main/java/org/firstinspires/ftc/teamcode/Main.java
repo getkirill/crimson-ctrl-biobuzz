@@ -40,12 +40,12 @@ public class Main extends OpMode {
     @Override
     public void init() {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
-        vision = new Vision(hardwareMap.get(WebcamName.class, "camera"));
-        navigation = new Navigation(vision, hardwareMap.get(IMU.class, "imu"));
-        drivetrain = new Mecanum(hardwareMap, navigation);
+        // vision = new Vision(hardwareMap.get(WebcamName.class, "camera"));
+        // navigation = new Navigation(vision, hardwareMap.get(IMU.class, "imu"));
+        drivetrain = new Mecanum(hardwareMap, hardwareMap.get(IMU.class, "imu"));
         shooter.init(hardwareMap);
-        autoMecanum = new AutoMecanum(drivetrain, navigation);
-        pathfinder = new Pathfinder(navigation, autoMecanum);
+        // autoMecanum = new AutoMecanum(drivetrain, navigation);
+        // pathfinder = new Pathfinder(navigation, autoMecanum);
         intake.init(hardwareMap);
     }
 
@@ -99,9 +99,9 @@ public class Main extends OpMode {
 
         shooter.shoot(shouldYeet);
 
-        drivetrain.tick();
-        navigation.tick();
-        pathfinder.tick();
+        // drivetrain.tick();
+        // navigation.tick();
+        // pathfinder.tick();
 
         telemetry.addData("Forwards: ", forwards);
         telemetry.addData("Strafe: ", strafe);
@@ -112,8 +112,8 @@ public class Main extends OpMode {
         telemetry.addData("Current speed rpm: ", shooter.getSpeed(AngleUnit.DEGREES) / 360. / 60.);
         telemetry.addData("Target power: ", shooter.targetPower(shouldYeet));
 
-        navigation.submitTelemetry(telemetry);
-        pathfinder.submitTelemetry(telemetry);
+        // navigation.submitTelemetry(telemetry);
+        // pathfinder.submitTelemetry(telemetry);
 
         telemetry.update();
     }

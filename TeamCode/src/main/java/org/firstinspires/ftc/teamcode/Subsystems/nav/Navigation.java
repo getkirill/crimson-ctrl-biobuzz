@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.Subsystems.nav;
 
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -71,11 +70,6 @@ public class Navigation {
     public Navigation(Vision vision, IMU imu) {
         _vision = vision;
         _imu = imu;
-
-        imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
-                RevHubOrientationOnRobot.UsbFacingDirection.UP
-        )));
     }
 
     public void submitFieldFix(double xIn, double yIn, double headingRadians) {
