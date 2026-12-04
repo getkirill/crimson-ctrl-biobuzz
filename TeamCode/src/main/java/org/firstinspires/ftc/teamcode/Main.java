@@ -67,14 +67,12 @@ public class Main extends OpMode {
         float bothStick = gamepad2.left_stick_y;
         boolean shouldPush = gamepad2.right_trigger_pressed;
         // priority system for the intake so that buttons override the stick for intake control
-        if (shouldGrab){
-        intake.grab(shouldGrab);
-        }
-        else if (shouldPush) {
+        if (shouldGrab) {
+            intake.grab(shouldGrab);
+        } else if (shouldPush) {
             intake.push(shouldPush);
 
-        }
-        else{
+        } else {
             intake.both(bothStick);
         }
 
