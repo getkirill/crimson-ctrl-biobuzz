@@ -22,7 +22,7 @@ public class Shooter {
         shooterMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+//        shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
 
         rightShooterServo.setDirection(Servo.Direction.REVERSE);
     }
