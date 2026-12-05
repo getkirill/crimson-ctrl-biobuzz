@@ -35,6 +35,11 @@ public class Mecanum{
     private int _lastBL;
     private int _lastBR;
 
+    private int _baseFL;
+    private int _baseFR;
+    private int _baseBL;
+    private int _baseBR;
+
     public Mecanum(HardwareMap hardwareMap, IMU imu){
         this(hardwareMap, imu, null);
     }
@@ -65,6 +70,11 @@ public class Mecanum{
         _lastFR = FrontRightMotor.getCurrentPosition();
         _lastBL = BackLeftMotor.getCurrentPosition();
         _lastBR = BackRightMotor.getCurrentPosition();
+
+        _baseFL = _lastFL;
+        _baseFR = _lastFR;
+        _baseBL = _lastBL;
+        _baseBR = _lastBR;
     }
 
     public double getYawRadians(){
@@ -78,6 +88,22 @@ public class Mecanum{
 
     public void resetYaw(){
         _imu.resetYaw();
+    }
+
+    public double getForwardInches(){
+        return ((FrontLeftMotor.getCurrentPosition() - _baseFL)
+                + (FrontRightMotor.getCurrentPosition() - _baseFR)
+                + (BackLeftMotor.getCurrentPosition() - _baseBL)
+                + (BackRightMotor.getCurrentPosition() - _baseBR))
+                / 4.0 / Constants.Drivetrain.TicksPerInch;
+    }
+
+    public double getStrafeInches(){
+        return ((FrontLeftMotor.getCurrentPosition() - _baseFL)
+                + (BackRightMotor.getCurrentPosition() - _baseBR)
+                - (FrontRightMotor.getCurrentPosition() - _baseFR)
+                - (BackLeftMotor.getCurrentPosition() - _baseBL))
+                / 4.0 / Constants.Drivetrain.TicksPerInch;
     }
 
     public void Drive(double forwards, double strafe, double rotation){
