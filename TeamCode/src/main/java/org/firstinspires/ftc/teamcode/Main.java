@@ -36,6 +36,11 @@ public class Main extends OpMode {
 
     boolean nectorPosition;
 
+    boolean rpmUp;
+    boolean rpmDown;
+    boolean lastRpmUp;
+    boolean lastRpmDown;
+
 
     @Override
     public void init() {
@@ -62,6 +67,19 @@ public class Main extends OpMode {
         //Operator buttons
         pollenPosition = gamepad2.y;
         nectorPosition = gamepad2.a;
+
+        rpmUp = gamepad2.right_bumper;
+        rpmDown = gamepad2.left_bumper;
+
+        if (rpmUp && !lastRpmUp) {
+            shooter.bumpRpm(Constants.Shooter.rpmStep);
+        }
+        if (rpmDown && !lastRpmDown) {
+            shooter.bumpRpm(-Constants.Shooter.rpmStep);
+        }
+
+        lastRpmUp = rpmUp;
+        lastRpmDown = rpmDown;
 
         boolean shouldGrab = gamepad2.left_trigger_pressed;
         float bothStick = gamepad2.left_stick_y;
@@ -96,7 +114,13 @@ public class Main extends OpMode {
         boolean shouldYeet = gamepad2.x;
         boolean shouldReverseShooter = gamepad2.b;
 
-        shooter.shoot(shouldYeet, shouldReverseShooter);
+        if (shouldReverseShooter) {
+            shooter.reverse();
+        } else if (shouldYeet) {
+            shooter.spinUp();
+        } else {
+            shooter.stop();
+        }
 
         double[] wheels = drivetrain.getWheelPowers();
 
@@ -113,8 +137,8 @@ public class Main extends OpMode {
                 drivetrain.getForwardInches(), drivetrain.getStrafeInches());
 
         telemetry.addData("Right Servo Position: ", shooter.rightServoPosition());
-        telemetry.addData("Current speed rpm: ", shooter.getSpeed(AngleUnit.DEGREES) / 6.0);
-        telemetry.addData("Target power: ", shooter.targetPower(shouldYeet, shouldReverseShooter));
+        telemetry.addData("shooter rpm / target", "%.0f / %.0f", shooter.rpm(), shooter.targetRpm());
+        telemetry.addData("shooter rpm error", "%.0f", shooter.rpm() - shooter.targetRpm());
 
         // navigation.submitTelemetry(telemetry);
         // pathfinder.submitTelemetry(telemetry);
