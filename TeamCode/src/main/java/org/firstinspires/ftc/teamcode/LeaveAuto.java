@@ -7,8 +7,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.Subsystems.Mecanum;
 
-@Autonomous(name = "Red Leave Park", group = "Auto")
-public class RedAuto extends OpMode {
+@Autonomous(name = "Leave", group = "Auto")
+public class LeaveAuto extends OpMode {
     private static final double DRIVE_SPEED = 0.6;
     private static final double DRIVE_SECONDS = 1.0;
 
