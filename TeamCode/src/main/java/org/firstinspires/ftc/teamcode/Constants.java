@@ -12,7 +12,7 @@ public class Constants{
         public static final double pollenPosition = 0.3;
         public static final double nectorPosition = 0;
         public static final double defaultRpm = 100;
-        public static final double rpmStep = 10;
+        public static final double rpmStep = 5;
         public static final double maxRpm = 200;
     }
 }
