@@ -97,10 +97,6 @@ public class Main extends OpMode {
 
         shooter.shoot(shouldYeet);
 
-        // drivetrain.tick();
-        // navigation.tick();
-        // pathfinder.tick();
-
         telemetry.addData("Forwards: ", forwards);
         telemetry.addData("Strafe: ", strafe);
         telemetry.addData("Rotation: ", rotation);

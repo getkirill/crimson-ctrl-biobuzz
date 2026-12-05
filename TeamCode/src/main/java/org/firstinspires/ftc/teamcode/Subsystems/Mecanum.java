@@ -67,31 +67,6 @@ public class Mecanum{
         _lastBR = BackRightMotor.getCurrentPosition();
     }
 
-    public void tick() {
-        int fl = FrontLeftMotor.getCurrentPosition();
-        int fr = FrontRightMotor.getCurrentPosition();
-        int bl = BackLeftMotor.getCurrentPosition();
-        int br = BackRightMotor.getCurrentPosition();
-
-        double dFL = fl - _lastFL;
-        double dFR = fr - _lastFR;
-        double dBL = bl - _lastBL;
-        double dBR = br - _lastBR;
-
-        _lastFL = fl;
-        _lastFR = fr;
-        _lastBL = bl;
-        _lastBR = br;
-
-        if (_navigation == null) return;
-
-        double ticksPerInch = Constants.Drivetrain.TicksPerInch;
-        double forwardIn = (dFL + dFR + dBL + dBR) / 4.0 / ticksPerInch;
-        double strafeIn = (dFL + dBR - dFR - dBL) / 4.0 / ticksPerInch;
-
-        _navigation.submitOdometry(forwardIn, strafeIn);
-    }
-
     public double getYawRadians(){
         return AngleUnit.normalizeRadians(
                 _imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS));
