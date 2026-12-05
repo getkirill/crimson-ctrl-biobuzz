@@ -26,11 +26,14 @@ public class Shooter {
 
         rightShooterServo.setDirection(Servo.Direction.REVERSE);
     }
-    public void shoot(boolean shouldYeet){
-        shooterMotor.setPower(targetPower(shouldYeet));
+    public void shoot(boolean shouldYeet, boolean shouldReverse){
+        shooterMotor.setPower(targetPower(shouldYeet, shouldReverse));
     }
 
-    public double targetPower(boolean shouldYeet) {
+    public double targetPower(boolean shouldYeet, boolean shouldReverse) {
+        if (shouldReverse) {
+            return -1.0;
+        }
         return shouldYeet ? 1.0 : 0.0;
     }
 

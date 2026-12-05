@@ -106,6 +106,15 @@ public class Mecanum{
                 / 4.0 / Constants.Drivetrain.TicksPerInch;
     }
 
+    public double[] getWheelPowers(){
+        return new double[]{
+                FrontLeftMotor.getPower(),
+                FrontRightMotor.getPower(),
+                BackLeftMotor.getPower(),
+                BackRightMotor.getPower()
+        };
+    }
+
     public void Drive(double forwards, double strafe, double rotation){
         FLpower = forwards + strafe + rotation;
         FRpower = forwards - strafe - rotation;

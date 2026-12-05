@@ -94,17 +94,27 @@ public class Main extends OpMode {
         }
 
         boolean shouldYeet = gamepad2.x;
+        boolean shouldReverseShooter = gamepad2.b;
 
-        shooter.shoot(shouldYeet);
+        shooter.shoot(shouldYeet, shouldReverseShooter);
 
+        double[] wheels = drivetrain.getWheelPowers();
+
+        telemetry.addData("sticks raw x/y/r", "%.2f %.2f %.2f",
+                gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x);
+        telemetry.addData("drive mode", shouldRobotRelative ? "robot" : "field");
         telemetry.addData("Forwards: ", forwards);
         telemetry.addData("Strafe: ", strafe);
         telemetry.addData("Rotation: ", rotation);
+        telemetry.addData("wheels FL FR BL BR", "%.2f %.2f %.2f %.2f",
+                wheels[0], wheels[1], wheels[2], wheels[3]);
         telemetry.addData("Yaw(Degree): ", drivetrain.getYawDegrees());
+        telemetry.addData("fwd/strafe in", "%.2f %.2f",
+                drivetrain.getForwardInches(), drivetrain.getStrafeInches());
 
         telemetry.addData("Right Servo Position: ", shooter.rightServoPosition());
-        telemetry.addData("Current speed rpm: ", shooter.getSpeed(AngleUnit.DEGREES) / 360. / 60.);
-        telemetry.addData("Target power: ", shooter.targetPower(shouldYeet));
+        telemetry.addData("Current speed rpm: ", shooter.getSpeed(AngleUnit.DEGREES) / 6.0);
+        telemetry.addData("Target power: ", shooter.targetPower(shouldYeet, shouldReverseShooter));
 
         // navigation.submitTelemetry(telemetry);
         // pathfinder.submitTelemetry(telemetry);
