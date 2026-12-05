@@ -52,8 +52,8 @@ public class Main extends OpMode {
     @Override
     public void loop() {
         //Driver gamepad
-        forwards = gamepad1.left_stick_y;
-        strafe = -gamepad1.left_stick_x;
+        forwards = -gamepad1.left_stick_y;
+        strafe = gamepad1.left_stick_x;
         rotation = gamepad1.right_stick_x;
 
         //Driver buttons
