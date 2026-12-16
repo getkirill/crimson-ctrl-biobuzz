@@ -11,7 +11,13 @@ os.environ["OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS"] = "0"
 import cv2
 import numpy as np
 
-root = tk.Tk("Sliders")
+try:
+    from PIL import Image, ImageTk
+except ImportError:
+    raise SystemExit("Pillow is required to render frames in Tk: uv pip install pillow")
+
+root = tk.Tk()
+root.title("Sliders")
 wrapper = tk.Frame(root)
 wrapper.pack(padx=5, pady=5)
 
@@ -158,45 +164,90 @@ cap = cv2.VideoCapture(1)
 cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, -1)
 cap.set(cv2.CAP_PROP_EXPOSURE, -7)
 
-annotations_win = "Annotations"
-cv2.namedWindow(annotations_win)
-cam_win = "Cam"
-cv2.namedWindow(cam_win)
+# Frames are rendered inside the Tk window instead of cv2.imshow: mixing
+# Tk's Xlib connection with OpenCV's bundled Qt/xcb backend aborts the
+# process on X11/XWayland (xcb_io.c append_pending_request assertion).
+
 TOLERANCE_SATURATION = 0.4
 TOLERANCE_VALUE = 0.4
+DISPLAY_WIDTH = 480
+
+views = tk.Frame(root)
+views.pack(padx=5, pady=5)
+
+cam_label = tk.Label(views)
+cam_label.grid(row=0, column=0)
+ann_label = tk.Label(views)
+ann_label.grid(row=0, column=1)
 
 
-def click_event(event, x, y, flags, param):
+def fit(frame):
+    h, w = frame.shape[:2]
+    scale = DISPLAY_WIDTH / w
+    return DISPLAY_WIDTH, max(1, int(round(h * scale)))
+
+
+def to_photo(frame, size):
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    img = Image.fromarray(rgb).resize(size, Image.Resampling.BILINEAR)
+    return ImageTk.PhotoImage(img)
+
+
+state = {"frame": None, "size": (DISPLAY_WIDTH, DISPLAY_WIDTH)}
+
+
+def click_event(event):
     global low_bd, high_bd
-    if event == cv2.EVENT_LBUTTONDOWN:
-        ret, frame = cap.read()
-        hsv_frame = cv2.cvtColor(frame, cv2.COLOR_RGB2HSV)
-        print(hsv_frame[y, x])
-        low_bd, high_bd = (
-            hsv_frame[y, x, 0] * 0.95,
-            hsv_frame[y, x, 1] * (1 - TOLERANCE_SATURATION),
-            hsv_frame[y, x, 2] * (1 - TOLERANCE_VALUE),
-        ), (
-            hsv_frame[y, x, 0] * 1.05,
-            hsv_frame[y, x, 1] * (1 + TOLERANCE_SATURATION),
-            hsv_frame[y, x, 2] * (1 + TOLERANCE_VALUE),
-        )
+    frame = state["frame"]
+    if frame is None:
+        return
+    h, w = frame.shape[:2]
+    disp_w, disp_h = state["size"]
+    x = min(w - 1, max(0, int(event.x * w / disp_w)))
+    y = min(h - 1, max(0, int(event.y * h / disp_h)))
+    hsv_frame = cv2.cvtColor(frame, cv2.COLOR_RGB2HSV)
+    print(hsv_frame[y, x])
+    low_bd, high_bd = (
+        hsv_frame[y, x, 0] * 0.95,
+        hsv_frame[y, x, 1] * (1 - TOLERANCE_SATURATION),
+        hsv_frame[y, x, 2] * (1 - TOLERANCE_VALUE),
+    ), (
+        hsv_frame[y, x, 0] * 1.05,
+        hsv_frame[y, x, 1] * (1 + TOLERANCE_SATURATION),
+        hsv_frame[y, x, 2] * (1 + TOLERANCE_VALUE),
+    )
 
 
-cv2.setMouseCallback(cam_win, click_event)
+cam_label.bind("<Button-1>", click_event)
 
-while cv2.getWindowProperty(annotations_win, 0) >= 0:
-    root.update()
+
+def close():
+    cap.release()
+    root.destroy()
+
+
+def tick():
     ret, frame = cap.read()
     if not ret:
         print("Failed to grab frame.")
-        break
+        close()
+        return
     annotated, annotations = pipeline(frame)
-    cv2.imshow(annotations_win, annotated)
-    cv2.imshow(cam_win, frame)
+    size = fit(frame)
+    state["frame"] = frame
+    state["size"] = size
+    cam_photo = to_photo(frame, size)
+    ann_photo = to_photo(annotated, size)
+    cam_label.configure(image=cam_photo)
+    ann_label.configure(image=ann_photo)
+    state["cam_photo"] = cam_photo
+    state["ann_photo"] = ann_photo
+    root.after(15, tick)
 
-    if cv2.waitKey(1) & 0xFF == ord("q"):
-        break
 
-cap.release()
-cv2.destroyAllWindows()
+root.protocol("WM_DELETE_WINDOW", close)
+root.bind("<Escape>", lambda e: close())
+root.bind("q", lambda e: close())
+
+tick()
+root.mainloop()
